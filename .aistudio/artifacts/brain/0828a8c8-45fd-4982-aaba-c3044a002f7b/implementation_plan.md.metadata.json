@@ -1,0 +1,6 @@
+{
+  "summary":  "Plan de implementación integral para el evento especial de Navidad \"Asalto Invernal / Santa Boss Rush\" en PokéBoss.\nDetalla la arquitectura del modo contrarreloj de 3 minutos, mecánicas de combo sin recibir daño, jefes invernales (Santa Delibird, Abomasnow, Articuno, Kyurem y fusiones heladas), regalos misteriosos en el campo, economía de Copos de Nieve, tienda de evento con skin exclusiva de Pikachu Navideño y título permanente \"Cazador Invernal\", tarjeta de reto para compartir en redes, y motor de nieve ligera sin pérdida de FPS.",
+  "updatedAt":  "2026-12-12T20:13:01.539057899Z",
+  "requestFeedback":  true,
+  "userFacing":  true
+}

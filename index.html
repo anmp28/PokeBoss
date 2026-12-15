@@ -1,0 +1,884 @@
+<!doctype html>
+<!-- GENERADO desde dev.html por tools/build.js: no editar a mano (se edita dev.html). -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PokéBoss – Combates Arcade contra Jefes Pokémon</title>
+<meta name="description" content="PokéBoss: juego arcade roguelite de combates contra jefes Pokémon legendarios con sprites de PMD Collab. Hecho por: Ancor Montalvo Pena.">
+
+<meta name="theme-color" content="#0d0f1a">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PokéBoss">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="PokéBoss – Combates contra Jefes Legendarios">
+<meta property="og:description" content="Desafía a los titanes legendarios de PMD Collab en un coliseo arcade roguelite. Hecho por: Ancor Montalvo Pena.">
+
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="assets/icons/icon-32.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PokéBoss">
+<link rel="preload" href="assets/fonts/PixelifySans.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="game"></canvas>
+<!-- En móvil se juega en horizontal -->
+<div id="rotate" class="hidden"><div class="box center"><div id="rotate-ico"></div><h2>Gira el móvil</h2><p class="sub">PokéBoss se juega en horizontal.</p></div></div>
+
+<!-- ====== POKÉBOSS: HUB PRINCIPAL REDISEÑADO ====== -->
+<section id="scr-boss-hub" class="scr hidden">
+  <div class="pb-shell">
+    <header class="pb-header">
+      <div class="pb-brand">
+        <span class="pb-kicker">COLISEO ARCADE · PMD COLLAB · 966 POKÉMON</span>
+        <h1>PokéBoss</h1>
+        <span class="pb-author">Hecho por: <strong>Ancor Montalvo Pena</strong> · Base y diseños: <strong>JPTER78</strong></span>
+      </div>
+      <div class="pb-top-actions">
+        <div class="pb-wallet">
+          <span class="pill"><span class="coin"></span><span id="hub-coins">0</span></span>
+          <span class="pill" id="hub-tickets"></span>
+          <span class="pill" id="hub-user-badge"></span>
+        </div>
+        <div id="hub-records" class="pb-records"></div>
+        <button id="btn-hub-sound" class="btn small ghost" type="button"></button>
+        <button id="btn-hub-settings" class="btn small ghost" type="button">Ajustes</button>
+      </div>
+    </header>
+
+    <div class="pb-main">
+      <!-- Columna Izquierda: Luchador Activo + Equipo Rápido -->
+      <div class="box pb-hero-box">
+        <div class="pb-preview-top">
+          <canvas id="hero-preview-canvas" class="stage" width="144" height="130"></canvas>
+          <div class="pb-preview-meta">
+            <div class="pb-badge" id="hero-preview-badge"></div>
+            <h2 id="hero-preview-name"></h2>
+            <div class="pb-hero-sub" id="hero-preview-title"></div>
+            <div id="hero-preview-types"></div>
+          </div>
+        </div>
+        <div id="hero-preview-stats" class="pb-stats-grid"></div>
+        <div id="hero-preview-moves" class="pb-moves-row"></div>
+
+        <div class="pb-quick-head">
+          <span>Equipo rápido</span>
+          <div class="row" style="gap:6px">
+            <button id="btn-hub-upg" class="btn small ghost" type="button">Mejoras</button>
+            <button id="btn-hub-all-dex" class="btn small" type="button">Equipo / Pokédex</button>
+          </div>
+        </div>
+        <div id="hero-roster" class="hero-roster"></div>
+      </div>
+
+      <!-- Columna Derecha: Coliseo Guantelete Infinito + Accesos Visuales -->
+      <div class="pb-right-col">
+        <div class="pb-gauntlet-card box">
+          <div class="pb-gauntlet-top">
+            <div class="pb-gauntlet-title">
+              <span class="pb-tag-live">MODO ÚNICO · SIN FIN</span>
+              <h2>Guantelete Infinito</h2>
+              <div id="gauntlet-ladder" class="pb-ladder"></div>
+            </div>
+            <button id="gauntlet-titan-card" class="pb-titan-stage" type="button" title="Cambiar vista de jefe">
+              <div class="titan-stage-sprites"><canvas id="gauntlet-boss-preview" width="96" height="86"></canvas><canvas id="gauntlet-boss-preview-2" width="96" height="86" class="hidden"></canvas></div>
+              <span id="gauntlet-titan-tag" class="titan-tag"></span>
+              <strong id="gauntlet-titan-name"></strong>
+            </button>
+          </div>
+          <button id="btn-mode-endless" class="btn crimson pb-play-gauntlet" type="button">
+            <span id="ico-gauntlet-play" class="pb-play-ico"></span>
+            <strong>JUGAR GUANTELETE INFINITO</strong>
+          </button>
+        </div>
+
+        <div class="pb-nav-grid">
+          <button id="btn-nav-coop" class="box pb-nav-card coop" type="button">
+            <span id="ico-nav-coop" class="pb-nav-ico"></span>
+            <div><strong>2 · Cooperativo Online</strong></div>
+          </button>
+          <button id="btn-nav-gacha" class="box pb-nav-card gacha" type="button">
+            <span id="ico-nav-gacha" class="pb-nav-ico"></span>
+            <div><strong>3 · Gacha</strong></div>
+          </button>
+          <button id="btn-nav-dex" class="box pb-nav-card dex" type="button">
+            <span id="ico-nav-dex" class="pb-nav-ico"></span>
+            <div><strong>4 · Equipo / Pokédex</strong><small id="hub-dex-sub"></small></div>
+          </button>
+          <button id="btn-nav-auth" class="box pb-nav-card auth" type="button">
+            <span id="ico-nav-auth" class="pb-nav-ico"></span>
+            <div><strong>5 · Cuenta / Registro</strong><small id="hub-auth-sub"></small></div>
+          </button>
+          <button id="btn-nav-rank" class="box pb-nav-card rank" type="button">
+            <span id="ico-nav-rank" class="pb-nav-ico"></span>
+            <div><strong>6 · Rankings</strong></div>
+          </button>
+          <button id="btn-nav-calendar" class="box pb-nav-card xmas" type="button">
+            <span id="ico-nav-calendar" class="pb-nav-ico"></span>
+            <div><strong>7 · Adviento y Navidad</strong><small id="hub-cal-sub"></small></div>
+          </button>
+          
+          <a id="btn-nav-forum" href="/foro" class="box pb-nav-card forum-card" style="text-decoration:none; display:flex; align-items:center; grid-column: span 2; border: 2px solid var(--gold); background: linear-gradient(180deg, #182852, #0d1630); box-shadow: 0 0 0 3px var(--edge-out), inset 0 0 0 2px var(--edge-in);">
+            <span class="pb-nav-ico" style="background:rgba(255,255,255,0.08); width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:8px;">
+              <svg width="24" height="24" viewBox="0 0 24 24" style="image-rendering:pixelated">
+                <path d="M3 4h18v12H7l-4 4V4z" fill="#f6f8ff" stroke="#04050a" stroke-width="2"/>
+                <path d="M6 8h12M6 11h8" stroke="#4fb4ff" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <div style="text-align:left; margin-left:10px;">
+              <strong style="font-size:18px; color:var(--gold); display:block; font-family:var(--font); text-shadow:2px 2px 0 #04050a;">Foro</strong>
+              <small style="font-size:13px; color:#e9eef8; display:block;">Builds, sugerencias y wiki</small>
+            </div>
+          </a>
+          <button id="btn-nav-admin" class="box pb-nav-card admin hidden" type="button">
+            <span id="ico-nav-admin" class="pb-nav-ico"></span>
+            <div><strong>Panel de Admin</strong></div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="pb-footer">
+      <span>Hecho por: <strong>Ancor Montalvo Pena</strong> · Base y diseños: <strong>JPTER78</strong></span>
+    </footer>
+  </div>
+</section>
+
+
+<!-- ====== POKÉBOSS: FORO COMUNITARIO ====== -->
+<section id="scr-forum" class="scr dim hidden">
+  <div class="box wide center" style="width:min(850px, 95%); height:85vh; display:flex; flex-direction:column; text-align:left;">
+    <div class="row between" style="margin-bottom:14px; align-items:center; border-bottom:2px solid var(--edge-in); padding-bottom:10px;">
+      <div class="row" style="gap:10px">
+        <button id="forum-btn-back" class="btn small ghost">&larr; Volver</button>
+        <h2 id="forum-header-title" style="margin:0; font-size:22px; color:var(--gold)">Foro PokéBoss</h2>
+      </div>
+      <div class="row" style="gap:10px">
+        <button id="forum-btn-new" class="btn gold small">+ Nuevo Hilo</button>
+      </div>
+    </div>
+    
+    <div id="forum-categories" class="tabs" style="margin-bottom:14px; flex-shrink:0;"></div>
+
+    <div id="forum-posts-list" style="flex:1; overflow-y:auto; padding-right:4px;"></div>
+    <div id="forum-post-detail" class="hidden" style="flex:1; overflow-y:auto; padding-right:4px;"></div>
+
+    <footer style="margin-top:10px; text-align:center; font-size:12px; color:var(--muted); flex-shrink:0;">
+      Foro comunitario independiente · PokéBoss · Hecho por: Ancor Montalvo Pena
+    </footer>
+  </div>
+</section>
+
+<!-- ====== POKÉBOSS: SALA DE RECOMPENSAS, NIVEL Y FUSIÓN ====== -->
+<section id="scr-reward" class="scr dim hidden">
+  <div class="box wide center pb-reward-box">
+    <div class="pb-reward-head">
+      <div>
+        <h2>Sala de Recompensas</h2>
+        <p id="reward-sub" class="sub"></p>
+      </div>
+      <div id="reward-lvl-banner" class="reward-lvl-pill"></div>
+    </div>
+
+    <div id="reward-cards" class="boss-cards-grid"></div>
+
+    <div id="reward-fusion" class="pb-fusion-box">
+      <div class="fuse-head">
+        <h3>Forja de Fusión</h3>
+        <button id="btn-do-fusion" class="btn gold small" type="button" disabled>FUSIONAR ATAQUES</button>
+      </div>
+      <div class="fuse-body">
+        <div id="fusion-slots" class="fuse-slots"></div>
+        <div id="fusion-preview" class="fuse-preview"></div>
+      </div>
+    </div>
+
+    <div class="pb-route-sec">
+      <h3>Siguiente Jefe</h3>
+      <div id="reward-routes" class="routes-grid"></div>
+    </div>
+
+    <div class="pb-reward-foot">
+      <p id="reward-coop-wait" class="sub hidden"></p>
+      <button id="btn-reward-go" class="btn gold pb-go-next" type="button" disabled>SIGUIENTE JEFE</button>
+    </div>
+  </div>
+</section>
+
+<!-- ====== Inicio: login / registro / invitado ====== -->
+<section id="scr-login" class="scr hidden">
+  <div class="box" style="width:min(420px,100%)">
+    <div class="logo">
+      <div class="t1">PokéSurvivor</div>
+      <div class="t2">Mundo Misterioso</div>
+    </div>
+    <p class="login-tag">Sobrevive a las hordas con tu compañero Pokémon · gratis, en PC y móvil</p>
+    <div class="tabs">
+      <div class="tab on" data-tab="login">Entrar</div>
+      <div class="tab" data-tab="register">Crear cuenta</div>
+    </div>
+    <form id="login-form" autocomplete="off">
+      <label for="f-user">Nombre</label>
+      <input id="f-user" class="field" maxlength="16" spellcheck="false">
+      <label for="f-pass">Contraseña</label>
+      <input id="f-pass" class="field" type="password" maxlength="64">
+      <p id="login-err" class="err"></p>
+      <div class="row">
+        <button id="btn-auth" class="btn gold grow" type="submit">Entrar</button>
+      </div>
+    </form>
+    <div class="row" style="margin-top:10px">
+      <button id="btn-google" class="btn google grow hidden" type="button">Entrar con Google</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="btn-guest" class="btn ghost grow" type="button">Jugar como invitado</button>
+    </div>
+    <p class="note center" id="login-mode"></p>
+    <p class="note center"><a href="guia/">Guía</a> · <a href="pokedex/">Pokédex</a> · <a href="#" class="legal-link" data-legal>Aviso legal y privacidad</a></p>
+  </div>
+</section>
+
+<!-- ====== Test de personalidad ====== -->
+<section id="scr-test" class="scr dim hidden">
+  <div class="box test-box">
+    <div class="progress"><i id="test-bar"></i></div>
+    <p class="sub" id="test-count"></p>
+    <p class="q" id="test-q"></p>
+    <div class="answers" id="test-a"></div>
+  </div>
+</section>
+
+<!-- ====== Resultado del test ====== -->
+<section id="scr-result" class="scr dim hidden">
+  <div class="box result">
+    <p class="sub">Tu personalidad es…</p>
+    <div class="trait" id="res-trait"></div>
+    <p id="res-text"></p>
+    <canvas id="res-stage" class="stage" width="200" height="150"></canvas>
+    <h3>Tu compañero: <span class="gold" id="res-name"></span></h3>
+    <div class="row" style="justify-content:center;margin-top:14px">
+      <button id="res-ok" class="btn gold">¡Vamos juntos!</button>
+      <button id="res-other" class="btn">Elegir otro</button>
+    </div>
+  </div>
+</section>
+
+<!-- ====== Elegir compañero ====== -->
+<section id="scr-starters" class="scr dim hidden">
+  <div class="box wide">
+    <h2>Elige a tu compañero</h2>
+    <p class="sub">Los iniciales de todas las regiones, y dos amigos más.</p>
+    <div class="grid" id="starter-grid"></div>
+    <div class="row between" style="margin-top:14px">
+      <button id="starter-back" class="btn ghost">Volver</button>
+      <span id="starter-info" class="grow" style="color:var(--muted)"></span>
+      <button id="starter-ok" class="btn gold" disabled>Elegir</button>
+    </div>
+  </div>
+</section>
+
+<!-- ====== Menú principal ====== -->
+<section id="scr-menu" class="scr hidden">
+  <div class="menu-left">
+    <div class="logo">
+      <div class="t1">PokéSurvivor</div>
+      <div class="t2">Mundo Misterioso</div>
+    </div>
+    <div class="partner-card">
+      <canvas id="menu-partner" class="stage" width="260" height="200"></canvas>
+      <div class="nm" id="menu-partner-name"></div>
+      <div class="lv" id="menu-partner-info"></div>
+    </div>
+  </div>
+  <div class="menu-right">
+    <div class="box">
+      <div class="menu-list">
+        <button class="menu-item play" data-go="play">Jugar<small>Entra en la mazmorra</small></button>
+        <button class="menu-item" data-go="dex">Pokémon<small id="menu-dex-count">Tu colección</small></button>
+        <button class="menu-item" data-go="upgrades">Mejoras<small>Haz más fuerte cada run</small></button>
+        <button class="menu-item" data-go="gacha">Gacha<small>9 regiones · Pokémon y shinies</small></button>
+        <button class="menu-item" data-go="goals">Misiones<small id="menu-goals-sub">Misiones, logros y perfil</small></button>
+        <button class="menu-item" data-go="friends">Amigos<small id="menu-friends-sub">Juega en grupo, hasta 4</small></button>
+        <button class="menu-item" data-go="rank">Ranking<small>Quién aguanta más</small></button>
+        <button class="menu-item" data-go="settings">Ajustes<small>Sonido, gráficos, controles y cuenta</small></button>
+      </div>
+    </div>
+    <div class="box" style="padding:14px 18px">
+      <div id="menu-stats" style="font-size:14px;color:var(--muted)"></div>
+    </div>
+  </div>
+</section>
+
+<div id="topbar" class="topbar hidden">
+  <div class="pill"><span class="coin"></span><span id="coins">0</span></div>
+  <div class="pill" id="tickets-pill" title="Tickets del gacha"></div>
+  <div class="pill" id="user-pill"></div>
+  <button id="btn-support" class="btn small gold hidden" title="Apoyar el proyecto"></button>
+  <button id="btn-sound" class="btn small ghost" title="Sonido"></button>
+  <button id="btn-full" class="btn small ghost hidden" title="Pantalla completa"></button>
+  <button id="btn-settings" class="btn small ghost" title="Ajustes"></button>
+  <button id="btn-logout" class="btn small ghost">Salir</button>
+</div>
+<div id="sound-panel" class="box sound-panel hidden"></div>
+<div id="credits-line" class="credits-line hidden">PokéBoss · Hecho por: Ancor Montalvo Pena · Base y diseños: JPTER78 · Sprites: SpriteCollab (CC BY-NC 4.0) · <a href="#" class="legal-link" data-legal>Aviso legal</a></div>
+
+<!-- ====== Cuenta / Registro (Supabase Auth) ====== -->
+<section id="scr-auth" class="scr dim hidden">
+  <div class="box auth-box">
+    <div class="row between">
+      <h2>Cuenta de Entrenador</h2>
+      <button id="auth-close" class="btn small ghost" type="button">Volver</button>
+    </div>
+
+    <div id="auth-guest-view">
+      <div class="tabs" id="auth-tabs">
+        <div class="tab on" data-auth-tab="login">Iniciar sesión</div>
+        <div class="tab" data-auth-tab="register">Registrarse</div>
+      </div>
+      <form id="auth-form" autocomplete="on">
+        <div id="auth-name-wrap" class="hidden">
+          <label for="auth-name">Nombre de Entrenador</label>
+          <input id="auth-name" class="field" maxlength="20" placeholder="Ej. Red, Dawn…">
+        </div>
+        <label for="auth-email">Correo electrónico</label>
+        <input id="auth-email" class="field" type="email" maxlength="90" required placeholder="tu@correo.com">
+        <label for="auth-pass">Contraseña</label>
+        <input id="auth-pass" class="field" type="password" maxlength="64" required placeholder="Mínimo 6 caracteres">
+        <p id="auth-err" class="err"></p>
+        <div class="row" style="gap:8px;margin-top:10px">
+          <button id="auth-submit" class="btn gold grow" type="submit">Iniciar sesión</button>
+          <button id="auth-back-guest" class="btn ghost" type="button">Seguir como invitado</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="auth-logged-view" class="hidden">
+      <div class="auth-card">
+        <div class="row between">
+          <div>
+            <div class="auth-big-name" id="auth-info-name"></div>
+            <div class="sub" id="auth-info-email" style="margin:2px 0"></div>
+          </div>
+          <div id="auth-info-role"></div>
+        </div>
+        <div class="auth-meta-grid">
+          <div><span>Estado nube</span><b id="auth-info-sync"></b></div>
+          <div><span>Progreso</span><b id="auth-info-col"></b></div>
+          <div><span>UID</span><code id="auth-info-uid"></code></div>
+        </div>
+      </div>
+      <form id="auth-redeem-form" class="cal-redeem-bar" autocomplete="off" style="margin-top:12px">
+        <input id="auth-code-in" class="field cal-code-in" maxlength="24" placeholder="CÓDIGO DE REGALO" spellcheck="false">
+        <button id="auth-code-btn" class="btn gold" type="submit">Canjear</button>
+      </form>
+      <p id="auth-code-msg" class="cal-code-msg"></p>
+      <div class="row wrap" style="gap:8px;margin-top:12px">
+        <button id="auth-sync-now" class="btn gold" type="button">Guardar ahora en la nube</button>
+        <button id="auth-open-admin" class="btn crimson hidden" type="button">Abrir Panel de Admin</button>
+        <button id="auth-logout" class="btn danger" type="button">Cerrar sesión</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== Cuenta Baneada ====== -->
+<section id="scr-banned" class="scr dim hidden">
+  <div class="box center ban-box">
+    <span class="pb-kicker">ACCESO RESTRINGIDO</span>
+    <h2>Cuenta Suspendida</h2>
+    <p class="sub">Esta cuenta ha sido baneada por un administrador y no puede jugar ni acceder al cooperativo online.</p>
+    <div class="ban-reason-card">
+      <strong>Motivo:</strong>
+      <p id="ban-reason"></p>
+      <small id="ban-meta"></small>
+    </div>
+    <button id="ban-logout" class="btn danger" type="button">Cerrar sesión</button>
+  </div>
+</section>
+
+<!-- ====== Cooperativo Online ====== -->
+<section id="scr-coop" class="scr dim hidden">
+  <div class="box wide coop-box">
+    <div class="row between">
+      <h2>Cooperativo Online</h2>
+      <button id="coop-close" class="btn small ghost" type="button">Volver</button>
+    </div>
+
+    <div id="coop-auth-gate" class="coop-gate hidden">
+      <h3>Cuenta requerida</h3>
+      <button id="coop-login-cta" class="btn gold" type="button">Iniciar sesión / Registrarse</button>
+    </div>
+
+    <div id="coop-setup-view" class="coop-setup hidden">
+      <div class="coop-col panel">
+        <h3>Guantelete Infinito</h3>
+        <div class="coop-mode-badges">
+          <span class="coop-mode-pill">HASTA 4 JUGADORES</span>
+          <span class="coop-mode-pill fused">JEFES FUSIONADOS</span>
+          <span class="coop-mode-pill hard">R15 ETERNATUS</span>
+          <span class="coop-mode-pill final">R16 ARCEUS</span>
+        </div>
+        <button id="coop-create-btn" class="btn gold" type="button" style="width:100%;margin-top:10px">Crear sala</button>
+      </div>
+
+      <div class="coop-col panel">
+        <h3>Unirse con Código</h3>
+        <form id="coop-join-form" autocomplete="off">
+          <label for="coop-code-in">Código de sala</label>
+          <input id="coop-code-in" class="field coop-code-input" maxlength="6" placeholder="A7K9P" spellcheck="false">
+          <button id="coop-join-btn" class="btn gold" type="submit" style="width:100%;margin-top:8px">Unirse</button>
+        </form>
+      </div>
+      <p id="coop-err" class="err" style="grid-column:1/-1"></p>
+    </div>
+
+    <div id="coop-lobby-view" class="coop-lobby hidden">
+      <div class="coop-lobby-bar">
+        <div class="coop-code-pill">
+          <span>SALA</span>
+          <strong id="coop-room-code">-----</strong>
+          <button id="coop-copy-code" class="btn small ghost" type="button">Copiar</button>
+        </div>
+        <div id="coop-room-meta" class="sub" style="margin:0"></div>
+      </div>
+
+      <div id="coop-lobby-host-cfg" class="coop-host-cfg hidden"></div>
+      <div id="coop-players-grid" class="coop-players-grid"></div>
+
+      <div class="row between wrap" style="gap:8px;margin-top:12px">
+        <button id="coop-pick-mon" class="btn" type="button">Cambiar Pokémon</button>
+        <div class="row" style="gap:8px">
+          <span id="coop-wait-msg" class="sub hidden" style="margin:0">Esperando al anfitrión…</span>
+          <button id="coop-start-btn" class="btn gold hidden" type="button">Iniciar Combate</button>
+          <button id="coop-leave-btn" class="btn danger" type="button">Salir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== Panel de Administración (solo admins) ====== -->
+<section id="scr-admin" class="scr dim hidden">
+  <div class="box wide admin-box">
+    <div class="row between">
+      <div>
+        <h2>Panel de Administración</h2>
+        <p id="admin-summary" class="sub" style="margin:2px 0 0"></p>
+      </div>
+      <div class="row" style="gap:8px">
+        <button id="admin-refresh" class="btn small gold" type="button">Actualizar</button>
+        <button id="admin-close" class="btn small ghost" type="button">Volver</button>
+      </div>
+    </div>
+    <div class="row between wrap" style="gap:10px;margin:10px 0">
+      <div class="gen-tabs" id="admin-tabs" style="margin:0">
+        <button class="gen-tab on" data-adm-tab="users" type="button">Jugadores</button>
+        <button class="gen-tab" data-adm-tab="codes" type="button">Códigos de canje</button>
+        <button class="gen-tab" data-adm-tab="rooms" type="button">Salas online</button>
+        <button class="gen-tab" data-adm-tab="ranks" type="button">Rankings</button>
+      </div>
+      <input id="admin-search" class="field adm-search" placeholder="Buscar…" spellcheck="false">
+    </div>
+    <div id="admin-body" class="admin-body"></div>
+  </div>
+</section>
+
+<!-- ====== Rankings de Tiempo + Recompensas (PokéBoss) ====== -->
+<section id="scr-boss-rank" class="scr dim hidden">
+  <div class="box wide brank-box">
+    <div class="row between">
+      <div>
+        <h2>Rankings de Tiempo</h2>
+        <p class="sub" style="margin:2px 0 0">Guantelete Infinito · Podio Global y Recompensas</p>
+      </div>
+      <div class="row" style="gap:8px">
+        <button id="brank-refresh" class="btn small gold" type="button">Actualizar</button>
+        <button id="brank-close" class="btn small ghost" type="button">Volver</button>
+      </div>
+    </div>
+    <div class="gen-tabs" id="brank-tabs" style="margin:10px 0">
+      <button class="gen-tab on" data-br-tab="solo" type="button">Solo (Tiempo)</button>
+      <button class="gen-tab" data-br-tab="coop" type="button">Cooperativo (Tiempo)</button>
+      <button class="gen-tab" data-br-tab="eternatus" type="button">Eternatus R15</button>
+      <button class="gen-tab" data-br-tab="arceus" type="button">Arceus R16</button>
+    </div>
+    <div class="brank-scroll">
+      <div id="brank-podium" class="brank-podium"></div>
+      <div id="brank-list" class="brank-list"></div>
+      <div id="brank-me" class="brank-me"></div>
+      <div class="brank-rw-sec">
+        <h3>Recompensas de Ranking</h3>
+        <div id="brank-rewards" class="brank-rewards-grid"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== Calendario de Adviento, Navidad y Canje de Códigos ====== -->
+<section id="scr-calendar" class="scr dim hidden">
+  <div class="box wide cal-box">
+    <div class="row between wrap" style="gap:8px">
+      <div>
+        <h2>Adviento y Regalos de Navidad</h2>
+        <p id="cal-date-badge" class="sub" style="margin:2px 0 0"></p>
+      </div>
+      <button id="cal-close" class="btn small ghost" type="button">Volver</button>
+    </div>
+
+    <div class="cal-redeem-wrap">
+      <form id="cal-redeem-form" class="cal-redeem-bar" autocomplete="off">
+        <input id="cal-code-in" class="field cal-code-in" maxlength="24" placeholder="INTRODUCE UN CÓDIGO PROMOCIONAL" spellcheck="false">
+        <button id="cal-code-btn" class="btn gold" type="submit">Canjear</button>
+      </form>
+      <p id="cal-code-msg" class="cal-code-msg"></p>
+    </div>
+
+    <div class="gen-tabs" id="cal-tabs" style="margin:10px 0">
+      <button class="gen-tab on" data-cal-tab="advent" type="button">Adviento (1–24 Dic)</button>
+      <button class="gen-tab" data-cal-tab="xmas" type="button">Navidad y Reyes (25 Dic–6 Ene)</button>
+    </div>
+    <div id="cal-body" class="cal-body"></div>
+  </div>
+</section>
+
+<!-- ====== Apoyar el proyecto (donaciones) ====== -->
+<section id="scr-support" class="scr dim hidden">
+  <div class="box support">
+    <div class="row between"><h2>Apoyar el proyecto</h2><button class="btn small ghost" id="sup-close">Cerrar</button></div>
+    <div id="sup-body"></div>
+  </div>
+</section>
+
+<!-- ====== Ajustes ====== -->
+<section id="scr-settings" class="scr dim hidden">
+  <div class="box settings">
+    <div class="row between"><h2>Ajustes</h2><button class="btn small ghost" id="set-close">Cerrar</button></div>
+    <div class="tabs" id="set-tabs">
+      <button class="gen-tab" data-t="sound">Sonido</button>
+      <button class="gen-tab" data-t="gfx">Gráficos</button>
+      <button class="gen-tab" data-t="ctl">Controles</button>
+      <button class="gen-tab" data-t="acc">Récords</button>
+      <button class="gen-tab" data-t="about">Acerca de</button>
+    </div>
+    <div id="set-body" class="set-body"></div>
+  </div>
+</section>
+
+<!-- ====== Aviso legal y privacidad ====== -->
+<section id="scr-legal" class="scr dim hidden">
+  <div class="box legal" style="width:min(640px,100%)">
+    <div class="row between"><h2>Aviso legal</h2><button class="btn small ghost" id="legal-close">Cerrar</button></div>
+    <h3>Proyecto de fan</h3>
+    <p><b>PokéSurvivor</b> es un juego hecho por fans, <b>gratuito y sin ánimo de lucro</b>.
+      No tiene anuncios ni compras. Se puede apoyar con donaciones voluntarias, que se usan sólo para pagar los servidores y el dominio, y que no dan ninguna ventaja en el juego.</p>
+    <p>No está afiliado, patrocinado ni aprobado por Nintendo, Creatures Inc., GAME FREAK ni
+      The Pokémon Company. Pokémon y todos los nombres y personajes relacionados son marcas y
+      propiedad de sus respectivos dueños.</p>
+    <h3>Contenido de terceros</h3>
+    <p>Sprites de <a href="https://github.com/PMDCollab/SpriteCollab" target="_blank" rel="noopener">SpriteCollab</a>
+      (CC BY-NC 4.0, créditos completos en CREDITS.md del repositorio). Datos de la Pokédex de
+      <a href="https://pokeapi.co/" target="_blank" rel="noopener">PokeAPI</a>. Fuente Pixelify Sans (OFL).
+      La música y los efectos de sonido son originales del proyecto.</p>
+    <h3>Contacto y retirada de contenido</h3>
+    <p>Si eres titular de derechos y quieres que retiremos algo, escríbenos y lo quitaremos lo
+      antes posible: <a id="legal-mail" href="#"></a></p>
+    <p>Código fuente: <a id="legal-repo" href="#" target="_blank" rel="noopener"></a></p>
+    <h3>Privacidad</h3>
+    <p>Si creas una cuenta, guardamos tu nombre de jugador y tu partida (colección, monedas,
+      mejoras y estadísticas) en Supabase para que puedas seguir en cualquier ordenador.
+      No usamos tus datos para nada más, ni los compartimos, ni hay publicidad ni seguimiento.
+      Como invitado no se guarda nada fuera de tu navegador.</p>
+    <p>Cooperativo Online: los estados de sala y combate se sincronizan en tiempo real mediante
+      los canales seguros de Supabase Realtime (sin exponer tu dirección IP directamente).</p>
+    <p>Puedes borrar tu cuenta cuando quieras (se borran también tu apodo, tus amigos y tus marcas):</p>
+    <div class="row">
+      <button class="btn small" id="legal-delete">Borrar mi cuenta y mi partida</button>
+      <span id="legal-del-msg" class="note" style="margin:0"></span>
+    </div>
+  </div>
+</section>
+<div id="boot" class="boot">
+  <div class="boot-in">
+    <h1>PokéBoss</h1>
+    <p>Combates arcade roguelite contra jefes Pokémon legendarios · Hecho por: Ancor Montalvo Pena</p>
+    <p class="boot-ld">Cargando coliseo…</p>
+  </div>
+</div>
+<script>
+  (function () {
+    var s = null; try { s = localStorage.getItem('ps.lang'); } catch (e) {}
+    var n = ((navigator.languages && navigator.languages[0]) || navigator.language || 'es').toLowerCase();
+    var l = s === 'es' || s === 'en' ? s : (/\/en(\/|$)/.test(location.pathname) ? 'en' : (n.indexOf('es') === 0 ? 'es' : 'en'));
+    document.documentElement.lang = l;
+    if (l === 'en') {
+      var p = document.querySelectorAll('#boot p');
+      p[0].textContent = 'Arcade roguelite Pokémon infinite gauntlet · By Ancor Montalvo Pena';
+      p[1].textContent = 'Loading arena…';
+    }
+  })();
+</script>
+<div id="tap-start" class="tapstart hidden">
+  <div class="boot-in">
+    <h1>PokéBoss</h1>
+    <p>Desafía a los Titanes Legendarios · Hecho por: Ancor Montalvo Pena</p>
+    <p class="tap-blink">Pulsa para entrar al coliseo</p>
+  </div>
+</div>
+<noscript>
+  <div class="boot noscript">
+    <div class="boot-in">
+      <h1>PokéBoss</h1>
+      <p>PokéBoss necesita JavaScript para funcionar. Actívalo para jugar.</p>
+    </div>
+  </div>
+</noscript>
+
+<!-- ====== Apodo (para amigos y ranking) ====== -->
+<section id="scr-nick" class="scr dim hidden">
+  <div class="box" style="width:min(440px,100%)">
+    <h2>Elige tu apodo</h2>
+    <p class="sub">Es el nombre que verán tus amigos y el que sale en el ranking.
+      Tu nombre y tu correo de Google no se enseñan a nadie.</p>
+    <form id="nick-form" autocomplete="off">
+      <input id="nick-in" class="field" maxlength="16" spellcheck="false" placeholder="3-16 letras, números o _">
+      <p id="nick-err" class="err"></p>
+      <div class="row"><button id="nick-ok" class="btn gold grow" type="submit">Guardar apodo</button></div>
+    </form>
+    <div class="row" style="margin-top:8px"><button id="nick-later" class="btn ghost grow" type="button">Ahora no</button></div>
+  </div>
+</section>
+
+<!-- ====== Amigos ====== -->
+<section id="scr-friends" class="scr dim hidden">
+  <div class="box wide">
+    <div class="row between"><h2>Amigos</h2>
+      <div class="row"><button id="fr-room" class="btn small gold hidden">Ir a la sala</button><button class="btn small ghost" data-back>Volver</button></div></div>
+    <p class="sub" id="fr-me"></p>
+    <form id="fr-add" class="row" autocomplete="off">
+      <input id="fr-name" class="field grow" maxlength="16" spellcheck="false" placeholder="Apodo de tu amigo">
+      <button class="btn gold" type="submit" data-sfx="confirm">Añadir amigo</button>
+    </form>
+    <p id="fr-msg" class="note"></p>
+    <div id="fr-list" class="fr-list"></div>
+  </div>
+</section>
+
+<!-- ====== Sala (partida en grupo) ====== -->
+<section id="scr-lobby" class="scr dim hidden">
+  <div class="box wide">
+    <div class="row between"><h2>Sala</h2>
+      <div class="row"><button id="lobby-menu" class="btn small ghost">Menú</button><button id="lobby-leave" class="btn small ghost">Salir de la sala</button></div></div>
+    <p class="sub" id="lobby-sub"></p>
+    <div id="lobby-members" class="lobby-members"></div>
+    <h3 id="lobby-inv-title" style="margin:14px 0 6px">Invitar amigos</h3>
+    <div id="lobby-invite" class="fr-list"></div>
+    <div class="row" style="margin-top:14px">
+      <button id="lobby-start" class="btn gold grow">Empezar partida</button>
+    </div>
+    <p class="note" id="lobby-note"></p>
+  </div>
+</section>
+
+<!-- ====== Ranking ====== -->
+<section id="scr-rank" class="scr dim hidden">
+  <div class="box wide">
+    <div class="row between"><h2>Ranking <span class="sub" style="font-size:15px">· tiempo aguantado</span></h2><button class="btn small ghost" data-back>Volver</button></div>
+    <div class="gen-tabs" id="rk-mode"></div>
+    <div class="filters" id="rk-period"></div>
+    <div class="row rk-tools">
+      <div class="filters" id="rk-scope" style="margin:0"></div>
+      <input id="rk-poke" class="field" list="rk-dl" placeholder="Filtrar por Pokémon (histórico)" spellcheck="false">
+      <datalist id="rk-dl"></datalist>
+      <button id="rk-clear" class="btn small ghost hidden">Quitar filtro</button>
+    </div>
+    <div id="rk-list" class="rk-list"></div>
+    <div id="rk-me" class="rk-me"></div>
+  </div>
+</section>
+
+<!-- ====== Misiones, logros y perfil ====== -->
+<section id="scr-goals" class="scr dim hidden">
+  <div class="box wide">
+    <div class="row between"><h2>Misiones</h2><button class="btn small ghost" data-back>Volver</button></div>
+    <div class="tabs" id="goals-tabs">
+      <div class="tab on" data-tab="missions">Misiones</div>
+      <div class="tab" data-tab="ach">Logros</div>
+      <div class="tab" data-tab="profile">Perfil</div>
+    </div>
+    <div id="goals-body" class="goals-body"></div>
+  </div>
+</section>
+
+<!-- ====== Perfil público de un jugador ====== -->
+<section id="scr-profile" class="scr dim hidden">
+  <div class="box profile-box">
+    <div class="row end"><button class="btn small ghost" id="prof-close">Cerrar</button></div>
+    <div id="prof-body"></div>
+  </div>
+</section>
+
+<!-- ====== Invitación recibida ====== -->
+<div id="invite-pop" class="box invite-pop hidden">
+  <div id="inv-text"></div>
+  <div class="row" style="margin-top:10px">
+    <button id="inv-yes" class="btn gold small grow" data-sfx="confirm">Unirme</button>
+    <button id="inv-no" class="btn ghost small">No, gracias</button>
+  </div>
+</div>
+
+<!-- ====== Equipo / Pokédex (todos los 966 Pokémon) ====== -->
+<section id="scr-dex" class="scr dim hidden">
+  <div class="box wide">
+    <div class="row between"><h2>Equipo / Pokédex <span id="dex-total" class="sub" style="font-size:15px"></span></h2><button class="btn small ghost" data-back>Volver</button></div>
+    <div class="gen-tabs" id="dex-gens"></div>
+    <div class="split" style="margin-top:8px">
+      <div>
+        <div class="dex-tools">
+          <input id="dex-search" class="field dex-search" placeholder="Buscar Pokémon por nombre o nº…" spellcheck="false">
+          <div class="filters" id="dex-filters"></div>
+        </div>
+        <div class="grid" id="dex-grid"></div>
+      </div>
+      <div class="panel" id="dex-detail"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== Mejoras ====== -->
+<section id="scr-upgrades" class="scr dim hidden">
+  <div class="box wide">
+    <div class="row between"><h2>Mejoras</h2><button class="btn small ghost" data-back>Volver</button></div>
+    <div class="upg-head">
+      <canvas id="upg-stage" class="stage" width="120" height="96"></canvas>
+      <div class="grow">
+        <div class="row">
+          <label for="upg-mon" style="margin:0">Pokémon</label>
+          <select id="upg-mon" class="field" style="width:auto;min-width:220px"></select>
+        </div>
+      </div>
+    </div>
+    <div class="upg" id="upg-list"></div>
+  </div>
+</section>
+
+<!-- ====== Gacha ====== -->
+<section id="scr-gacha" class="scr dim hidden">
+  <div class="box wide">
+    <div class="row between"><h2>Gacha</h2><button class="btn small ghost" data-back>Volver</button></div>
+    <div class="gen-tabs" id="gacha-gens"></div>
+    <div class="split" style="margin-top:8px">
+      <div>
+        <div class="banner" id="banner">
+          <h3 id="banner-title"></h3>
+          <p id="banner-desc" style="margin:4px 0 6px"></p>
+          <p class="sub" id="gacha-owned" style="margin:0"></p>
+          <div class="feat" id="gacha-feat"></div>
+        </div>
+        <div class="row wrap" style="margin-top:12px;gap:8px">
+          <button id="pull-c1" class="btn grow" data-sfx="none">Invocar ×1 · <span id="cost-c1"></span></button>
+          <button id="pull-c10" class="btn gold grow" data-sfx="none">Invocar ×10 · <span id="cost-c10"></span></button>
+        </div>
+        <div class="row wrap" style="margin-top:8px;gap:8px">
+          <button id="pull-1" class="btn small grow" data-sfx="none">Ticket ×1 · <span id="cost-1"></span></button>
+          <button id="pull-10" class="btn small grow" data-sfx="none">Ticket ×10 · <span id="cost-10"></span></button>
+          <button id="pull-10b" class="btn small gold grow" data-sfx="none">Boleto ×10 · <span id="cost-10b"></span></button>
+        </div>
+        <p class="note tickets-line" id="gacha-tickets"></p>
+        <div class="gacha-pity-box" id="gacha-pity"></div>
+      </div>
+      <div class="panel rates" id="gacha-rates"></div>
+    </div>
+  </div>
+</section>
+
+<div id="pull-fx" class="hidden">
+  <canvas id="slot" width="176" height="170" title="Clic para acelerar"></canvas>
+  <button id="pull-skip" class="btn small ghost" type="button">Saltar animación</button>
+  <div class="pull-results" id="pull-results"></div>
+  <button id="pull-close" class="btn gold hidden">Continuar</button>
+</div>
+
+<!-- ====== Durante la run ====== -->
+<section id="scr-levelup" class="scr dim hidden">
+  <div class="box center">
+    <h2>¡Nivel <span id="lvl-num">2</span>!</h2>
+    <p class="sub">Elige una recompensa · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></p>
+    <div id="cards" class="cards"></div>
+    <p id="lvl-wait" class="note hidden"></p>
+  </div>
+</section>
+
+<section id="scr-item" class="scr dim hidden">
+  <div class="box center">
+    <h2>¡Un objeto!</h2>
+    <p class="sub">Sólo puedes llevar uno · <kbd>1</kbd> <kbd>2</kbd></p>
+    <div id="item-cards" class="cards"></div>
+  </div>
+</section>
+
+<section id="scr-pause" class="scr dim hidden">
+  <div class="box center" style="width:min(480px,100%)">
+    <h2>Pausa</h2>
+    <p id="pause-coop" class="note hidden">Cooperativo activo</p>
+    <div id="pause-sound" class="sound-inline"></div>
+    <div class="row" style="justify-content:center">
+      <button id="btn-resume" class="btn gold">Continuar</button>
+      <button id="btn-pause-settings" class="btn">Ajustes</button>
+      <button id="btn-quit" class="btn danger">Salir al Coliseo</button>
+    </div>
+  </div>
+</section>
+
+<section id="scr-over" class="scr dim hidden">
+  <div class="box center" style="width:min(500px,100%)">
+    <h2 id="over-title">Has caído…</h2>
+    <div id="over-stats" class="pb-over-stats"></div>
+    <div class="row" style="justify-content:center;margin-top:14px">
+      <button id="btn-retry" class="btn gold hidden">Reintentar combate</button>
+      <button id="btn-again" class="btn">Volver al Coliseo</button>
+    </div>
+    <p class="note center" style="margin-top:12px">PokéBoss · Hecho por: Ancor Montalvo Pena</p>
+  </div>
+</section>
+
+<!-- datos generados y núcleo base -->
+<script defer src="js/app.min.js?v=pb14"></script>
+<script defer src="js/core/sprites-fix.js?v=pb13"></script>
+<!-- módulos actualizados de PokéBoss (Supabase) -->
+<script defer src="js/core/supabase-config.js?v=pb9"></script>
+<script defer src="js/core/supabase-service.js?v=pb9"></script>
+<script defer src="js/systems/profile.js?v=pb14"></script>
+<script defer src="js/core/db.js?v=pb9"></script>
+<script defer src="js/systems/gacha.js?v=pb9"></script>
+<script defer src="js/systems/progress-fix.js?v=pb9"></script>
+<script defer src="js/systems/fusion.js?v=pb8"></script>
+<script defer src="js/entities/enemy.js?v=pb14"></script>
+<script defer src="js/entities/player.js?v=pb14"></script>
+<script defer src="js/systems/combat.js?v=pb14"></script>
+<script defer src="js/systems/bossrush.js?v=pb14"></script>
+<script defer src="js/systems/boss-coop.js?v=pb10"></script>
+<script defer src="js/ui/ui.js?v=pb9"></script>
+<script defer src="js/ui/menu.js?v=pb13"></script>
+<script defer src="js/ui/hud.js?v=pb14"></script>
+<script defer src="js/ui/boss-menu.js?v=pb10"></script>
+<script defer src="js/ui/auth-ui.js?v=pb8"></script>
+<script defer src="js/ui/coop-ui.js?v=pb10"></script>
+<script defer src="js/ui/admin-ui.js?v=pb8"></script>
+<script defer src="js/ui/boss-rank-ui.js?v=pb9"></script>
+<script defer src="js/ui/calendar-ui.js?v=pb9"></script>
+<script defer src="js/ui/gacha-ui.js?v=pb9"></script>
+<script defer src="js/ui/settings-ui.js?v=pb8"></script>
+<!-- foro -->
+<script defer src="js/core/forum-config.js?v=pb13"></script>
+<script defer src="js/systems/forum.js?v=pb13"></script>
+<script defer src="js/ui/forum-ui.js?v=pb13"></script>
+<script defer src="js/game.js?v=pb9"></script>
+<script defer src="js/main.js?v=pb8"></script>
+</body>
+</html>

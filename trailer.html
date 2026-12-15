@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PokéBoss: Asalto Invernal – Tráiler Oficial de Navidad</title>
+<meta name="description" content="Tráiler cinemático interactivo del evento de Navidad en PokéBoss: Asalto Invernal. Descubre el código secreto NAVIDAD2026 y canjea regalos exclusivos.">
+<link rel="icon" type="image/png" href="assets/icons/icon-32.png">
+<link rel="preload" href="assets/fonts/PixelifySans.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  :root {
+    --xmas-red: #d8263e;
+    --xmas-gold: #ffd23f;
+    --xmas-ice: #7ae8ff;
+    --xmas-night: #090e1f;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    background: radial-gradient(circle at 50% 20%, #152244 0%, var(--xmas-night) 85%);
+    color: #eaf3ff;
+    font-family: var(--font, 'Pixelify Sans', monospace, sans-serif);
+    overflow-x: hidden;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  canvas#snow-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .trailer-container {
+    position: relative;
+    z-index: 2;
+    width: min(880px, 94%);
+    margin: 20px auto 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .trailer-header {
+    text-align: center;
+    padding: 24px 16px 12px;
+  }
+  .trailer-kicker {
+    display: inline-block;
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: var(--xmas-ice);
+    background: rgba(122, 232, 255, 0.12);
+    border: 1px solid rgba(122, 232, 255, 0.35);
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+    font-weight: 700;
+  }
+  .trailer-title {
+    font-size: clamp(32px, 6vw, 54px);
+    margin: 0 0 8px;
+    color: #ffffff;
+    text-shadow: 0 0 20px rgba(122, 232, 255, 0.6), 2px 2px 0 #04050a;
+  }
+  .trailer-sub {
+    font-size: 16px;
+    color: #b0c4de;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+  .cinema-card {
+    background: rgba(10, 16, 36, 0.9);
+    border: 2px solid rgba(122, 232, 255, 0.4);
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(122, 232, 255, 0.08);
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
+  }
+  .scene-display {
+    min-height: 380px;
+    padding: 32px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    transition: opacity 0.3s ease;
+  }
+  .scene-badge {
+    font-size: 14px;
+    color: var(--xmas-gold);
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+    font-weight: 700;
+  }
+  .scene-heading {
+    font-size: clamp(24px, 4vw, 36px);
+    color: #fff;
+    margin: 0 0 16px;
+    text-shadow: 2px 2px 0 #000;
+  }
+  .scene-desc {
+    font-size: 16px;
+    line-height: 1.6;
+    color: #d8e5f5;
+    max-width: 620px;
+    margin: 0 auto 20px;
+  }
+  .scene-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin: 16px 0;
+    min-height: 100px;
+    flex-wrap: wrap;
+  }
+  .boss-show-pill {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(122, 232, 255, 0.3);
+    padding: 10px 14px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .boss-show-pill strong {
+    font-size: 15px;
+    color: var(--xmas-ice);
+  }
+  .boss-show-pill span {
+    font-size: 12px;
+    color: #9cb3cc;
+  }
+
+  /* El cupón secreto pero bastante visible */
+  .secret-box {
+    background: linear-gradient(135deg, rgba(216, 38, 62, 0.25), rgba(255, 210, 63, 0.15));
+    border: 2px dashed var(--xmas-gold);
+    border-radius: 12px;
+    padding: 24px 20px;
+    text-align: center;
+    margin: 10px 0;
+    box-shadow: 0 0 24px rgba(255, 210, 63, 0.3);
+    position: relative;
+    animation: glow-pulse 3s infinite alternate;
+  }
+  @keyframes glow-pulse {
+    0% { box-shadow: 0 0 16px rgba(255, 210, 63, 0.2); }
+    100% { box-shadow: 0 0 32px rgba(255, 210, 63, 0.5); }
+  }
+  .secret-tag {
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: var(--xmas-gold);
+    font-weight: 700;
+  }
+  .code-display {
+    display: inline-block;
+    font-size: clamp(28px, 5vw, 42px);
+    letter-spacing: 6px;
+    font-weight: 800;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.65);
+    padding: 10px 24px;
+    border-radius: 8px;
+    border: 2px solid var(--xmas-gold);
+    margin: 14px 0 10px;
+    user-select: all;
+    text-shadow: 0 0 12px var(--xmas-gold);
+  }
+  .code-rewards {
+    font-size: 14px;
+    color: #eaf3ff;
+    margin: 0 0 14px;
+  }
+  .code-rewards b {
+    color: var(--xmas-gold);
+  }
+  .trailer-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    background: rgba(6, 10, 24, 0.85);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .scene-dots {
+    display: flex;
+    gap: 8px;
+  }
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .dot.active {
+    background: var(--xmas-gold);
+    border-color: #fff;
+    transform: scale(1.2);
+    box-shadow: 0 0 8px var(--xmas-gold);
+  }
+  .action-bar {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .btn-play-game {
+    font-size: 18px;
+    padding: 14px 28px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #ffd23f, #e69500);
+    color: #0b0f1a;
+    font-weight: 800;
+    border: 2px solid #fff;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 14px rgba(255, 210, 63, 0.4);
+    transition: transform 0.15s;
+  }
+  .btn-play-game:hover {
+    transform: translateY(-2px);
+  }
+  .footer-credits {
+    text-align: center;
+    font-size: 13px;
+    color: #8da4be;
+    margin-top: 20px;
+  }
+  .footer-credits strong {
+    color: #ffffff;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="snow-canvas"></canvas>
+
+<div class="trailer-container">
+  <header class="trailer-header">
+    <span class="trailer-kicker">❄️ EVENTO ESPECIAL DE NAVIDAD 2026 ❄️</span>
+    <h1 class="trailer-title">ASALTO INVERNAL</h1>
+    <p class="trailer-sub">El nuevo modo boss-rush de 3 minutos llega a PokéBoss. Desafía oleadas de titanes de hielo, acumula combos sin recibir daño y reclama recompensas legendarias.</p>
+  </header>
+
+  <div class="cinema-card">
+    <div id="scene-container" class="scene-display">
+      <!-- Se inyecta dinámicamente -->
+    </div>
+
+    <div class="trailer-controls">
+      <button id="btn-prev" class="btn small ghost" type="button">&larr; Anterior</button>
+      <div id="dots" class="scene-dots"></div>
+      <button id="btn-next" class="btn small gold" type="button">Siguiente &rarr;</button>
+    </div>
+  </div>
+
+  <!-- SECCIÓN DESTACADA CON EL CÓDIGO CANJEABLE BASTANTE VISIBLE -->
+  <div class="secret-box">
+    <span class="secret-tag">🎁 CÓDIGO PROMOCIONAL OFICIAL DE NAVIDAD 🎁</span>
+    <p style="margin:6px 0 0;font-size:15px;color:#cde3ff">Copia este código y canjéalo en el menú o en la Tienda Navideña del juego:</p>
+    <div>
+      <div id="code-val" class="code-display" title="Haz clic para copiar">NAVIDAD2026</div>
+    </div>
+    <p class="code-rewards">
+      ¡Recibes al instante <b>+100 Copos de Nieve</b> ❄️, <b>+1.500 Monedas</b> 🪙, <b>+5 Tickets ×1</b> 🎟️ y <b>+1 Boleto Dorado ×10</b> ✨!
+    </p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button id="btn-copy-code" class="btn gold small" type="button">📋 Copiar Código NAVIDAD2026</button>
+      <span id="copy-status" style="font-size:13px;color:#5fe08a;display:none;align-self:center">¡Código copiado al portapapeles!</span>
+    </div>
+  </div>
+
+  <div class="action-bar">
+    <a href="./" class="btn-play-game">
+      <span>🎮</span> ENTRAR A POKÉBOSS Y JUGAR
+    </a>
+  </div>
+
+  <footer class="footer-credits">
+    <span>PokéBoss · Hecho por: <strong>Ancor Montalvo Pena</strong> · Base técnica y diseños: <strong>JPTER78</strong></span>
+  </footer>
+</div>
+
+<script>
+  // Motor de partículas de nieve ligero
+  (function initSnow() {
+    const cv = document.getElementById('snow-canvas');
+    const ctx = cv.getContext('2d');
+    let w = cv.width = window.innerWidth;
+    let h = cv.height = window.innerHeight;
+    window.addEventListener('resize', () => {
+      w = cv.width = window.innerWidth;
+      h = cv.height = window.innerHeight;
+    });
+
+    const flakes = [];
+    for (let i = 0; i < 60; i++) {
+      flakes.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 2.5 + 1,
+        vy: Math.random() * 1.2 + 0.6,
+        vx: (Math.random() - 0.5) * 0.5,
+        a: Math.random() * 0.6 + 0.3
+      });
+    }
+
+    function loop() {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#ffffff';
+      for (const f of flakes) {
+        ctx.globalAlpha = f.a;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+        f.y += f.vy;
+        f.x += f.vx;
+        if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+        if (f.x > w) f.x = 0;
+        if (f.x < 0) f.x = w;
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  })();
+
+  // Escenas del tráiler cinemático
+  const SCENES = [
+    {
+      badge: 'ESCENA 1 · EL NUEVO MODO',
+      title: '¡ASALTO INVERNAL: 3 MINUTOS!',
+      desc: 'Un nuevo modo arcade contrarreloj de alta adrenalina. Dispones de 180 segundos para sobrevivir y vencer a los titanes de hielo. Cada golpe que asestes sin recibir daño aumenta tu multiplicador de puntuación hasta ×3.0.',
+      pills: [
+        { name: 'Contrarreloj', sub: '180 Segundos' },
+        { name: 'Combo No-Hit', sub: 'Multiplicador ×3.0' },
+        { name: 'Regalos en Campo', sub: 'Cada 30 Segundos' }
+      ]
+    },
+    {
+      badge: 'ESCENA 2 · TITANES HELADOS',
+      title: 'OLEADAS DE JEFES DE ESCARCHA',
+      desc: 'Enfréntate a Santa Delibird con sacos explosivos de regalos, el imponente Abomasnow con escudos de hielo, el veloz Articuno Glacial y Kyurem del Cero Absoluto antes de entrar en el frenesí de fusiones polares.',
+      pills: [
+        { name: 'Santa Delibird', sub: 'Oleada 1 · Regalo Bomba' },
+        { name: 'Abomasnow', sub: 'Oleada 2 · Escudo Polar' },
+        { name: 'Articuno', sub: 'Oleada 3 · Ventisca' },
+        { name: 'Kyurem', sub: 'Oleada 4 · Cero Absoluto' }
+      ]
+    },
+    {
+      badge: 'ESCENA 3 · MECÁNICA DE REGALOS',
+      title: 'REGALOS MISTERIOSOS & RIESGOS',
+      desc: 'Cada 30 segundos y al derrotar a cada jefe, un paquete misterioso cae en la arena. ¿Conseguirás el Trineo Veloz invulnerable, el Poder Festivo crítico, el Chocolate Caliente curativo o el Regalo Travieso de Doble Puntuación con mayor riesgo?',
+      pills: [
+        { name: 'Trineo Veloz', sub: '+40% Vel & Invulnerable' },
+        { name: 'Poder Festivo', sub: '+50% Daño Crítico' },
+        { name: 'Chocolate Caliente', sub: 'Cura +40% PV' },
+        { name: 'Regalo Travieso', sub: '×2 Puntos (Riesgo)' }
+      ]
+    },
+    {
+      badge: 'ESCENA 4 · RECOMPENSAS EXCLUSIVAS',
+      title: 'TIENDA NAVIDEÑA Y PIKACHU SANTA',
+      desc: 'Gana Copos de Nieve en cada combate y canjéalos en la tienda por la skin permanente de Pikachu Navideño con gorro de Santa, el título oficial "Cazador Invernal" y boletos para el gacha.',
+      pills: [
+        { name: 'Pikachu Navideño', sub: 'Skin Permanente con Gorro' },
+        { name: 'Cazador Invernal', sub: 'Título & Emblema' },
+        { name: 'Copos de Nieve', sub: 'Divisa de Evento' },
+        { name: 'Boletos Gacha', sub: 'Tiradas x1 y x10' }
+      ]
+    }
+  ];
+
+  let curIdx = 0;
+  const container = document.getElementById('scene-container');
+  const dotsBox = document.getElementById('dots');
+  const btnPrev = document.getElementById('btn-prev');
+  const btnNext = document.getElementById('btn-next');
+
+  function renderScene(idx) {
+    const s = SCENES[idx];
+    container.style.opacity = '0';
+    setTimeout(() => {
+      container.innerHTML = `
+        <div class="scene-badge">${s.badge}</div>
+        <h2 class="scene-heading">${s.title}</h2>
+        <p class="scene-desc">${s.desc}</p>
+        <div class="scene-stage">
+          ${s.pills.map(p => `
+            <div class="boss-show-pill">
+              <div>
+                <strong>${p.name}</strong><br>
+                <span>${p.sub}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      container.style.opacity = '1';
+    }, 150);
+
+    // Actualizar puntos
+    dotsBox.innerHTML = '';
+    SCENES.forEach((_, i) => {
+      const d = document.createElement('div');
+      d.className = 'dot' + (i === idx ? ' active' : '');
+      d.onclick = () => { curIdx = i; renderScene(curIdx); };
+      dotsBox.appendChild(d);
+    });
+  }
+
+  btnPrev.onclick = () => {
+    curIdx = (curIdx - 1 + SCENES.length) % SCENES.length;
+    renderScene(curIdx);
+  };
+  btnNext.onclick = () => {
+    curIdx = (curIdx + 1) % SCENES.length;
+    renderScene(curIdx);
+  };
+
+  renderScene(0);
+
+  // Copiado del código promocional
+  const copyBtn = document.getElementById('btn-copy-code');
+  const codeVal = document.getElementById('code-val');
+  const statusMsg = document.getElementById('copy-status');
+
+  function copyCode() {
+    const code = 'NAVIDAD2026';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(() => {
+        statusMsg.style.display = 'inline';
+        setTimeout(() => { statusMsg.style.display = 'none'; }, 3500);
+      });
+    } else {
+      prompt('Copia tu código de regalo:', code);
+    }
+  }
+
+  copyBtn.onclick = copyCode;
+  codeVal.onclick = copyCode;
+</script>
+</body>
+</html>

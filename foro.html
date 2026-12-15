@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Foro Oficial – PokéBoss</title>
+<meta name="description" content="Foro comunitario de PokéBoss con cuentas, moderación y panel de administrador.">
+<link rel="icon" type="image/png" href="assets/icons/icon-32.png">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { overflow: auto; padding: 20px; background: #050914; }
+  .forum-container { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; min-height: 90vh; }
+  .forum-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--edge-in); padding-bottom: 14px; flex-wrap: wrap; gap: 12px; }
+  .thread-card { transition: transform .1s, border-color .1s; }
+  .thread-card:hover { transform: translateY(-2px); border-color: var(--gold); }
+  .admin-badge { background: #ff3e55; color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
+  .bot-badge { background: #3b82f6; color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-left: 4px; }
+  .pinned-badge { background: #ffd23f; color: #241400; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
+  .auth-box { background: rgba(24,28,46,0.95); padding: 20px; border-radius: 10px; margin-bottom: 16px; border: 2px solid var(--edge-in); }
+  .adm-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: rgba(13,16,28,0.85); border: 1px solid var(--edge-in); border-radius: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="forum-container">
+  <header class="forum-header">
+    <div class="row" style="gap:12px; align-items:center;">
+      <a href="/" class="btn small ghost">&larr; Volver al Juego</a>
+      <h1 style="margin:0; font-size:28px; color:var(--gold); text-shadow:2px 2px 0 var(--shadow);">Foro PokéBoss</h1>
+    </div>
+    <div class="row" style="gap:10px;" id="header-auth-area">
+      <!-- Se llena dinámicamente -->
+    </div>
+  </header>
+
+  <div class="row between" style="flex-wrap:wrap; gap:10px;">
+    <div class="sub" style="margin:0">Comunidad y Guías · Base: <b>JPTER78</b> · Desarrollo: <b>Ancor Montalvo Pena</b></div>
+    <div id="user-status-bar" style="font-size:13px; color:var(--muted);"></div>
+  </div>
+
+  <!-- Sección de Autenticación (si no ha iniciado sesión) -->
+  <div id="auth-section" class="auth-box hidden">
+    <h3 style="color:var(--gold); margin-bottom:10px">Acceso a la Comunidad (Cuenta requerida)</h3>
+    <p class="sub">Inicia sesión o regístrate para participar en el foro, crear hilos y comentar.</p>
+    <div class="tabs" style="max-width:300px; margin-bottom:14px">
+      <button class="tab on" id="tab-login" onclick="switchAuthTab('login')">Iniciar Sesión</button>
+      <button class="tab" id="tab-register" onclick="switchAuthTab('register')">Registrarse</button>
+    </div>
+    <form id="auth-form" style="max-width:400px">
+      <div id="auth-name-group" class="hidden" style="margin-bottom:10px">
+        <label>Nombre en el foro</label>
+        <input type="text" id="auth-name" class="field" placeholder="Tu nombre o apodo (ej. Ancor)" minlength="2" maxlength="24">
+      </div>
+      <div style="margin-bottom:10px">
+        <label>Correo electrónico</label>
+        <input type="email" id="auth-email" class="field" required placeholder="tu@correo.com">
+      </div>
+      <div style="margin-bottom:14px">
+        <label>Contraseña</label>
+        <input type="password" id="auth-pass" class="field" required placeholder="••••••••" minlength="6">
+      </div>
+      <div class="row" style="gap:10px">
+        <button type="submit" id="auth-submit-btn" class="btn gold">Iniciar Sesión</button>
+      </div>
+      <p id="auth-err" class="err"></p>
+    </form>
+  </div>
+
+  <div id="forum-cats" class="tabs" style="margin:0">
+    <button class="tab on" data-cat="Todos">Todos</button>
+    <button class="tab" data-cat="General">General</button>
+    <button class="tab" data-cat="Builds">Builds</button>
+    <button class="tab" data-cat="Sugerencias">Sugerencias</button>
+    <button class="tab" data-cat="Wiki">Wiki</button>
+  </div>
+
+  <main id="forum-main" style="flex:1;">
+    <div id="view-list">
+      <div class="row" style="justify-content:flex-end; margin-bottom:10px; gap:10px;">
+        <button id="btn-open-new" class="btn gold small hidden">+ Nuevo Hilo</button>
+      </div>
+      <div id="posts-container" style="display:flex; flex-direction:column; gap:12px; margin-top:6px;">
+        <p class="center sub" style="padding:40px">Cargando publicaciones del foro…</p>
+      </div>
+    </div>
+
+    <div id="view-detail" class="hidden">
+      <button id="btn-back-list" class="btn small ghost" style="margin-bottom:14px">&larr; Volver a la lista</button>
+      <div id="thread-detail-content"></div>
+      
+      <h3 style="margin:24px 0 12px">Respuestas</h3>
+      <div id="comments-container" style="display:flex; flex-direction:column; gap:10px; margin-bottom:24px;"></div>
+
+      <div id="comment-box-wrapper" class="box hidden" style="background:rgba(24,28,46,0.95); padding:20px">
+        <h3 style="margin-bottom:12px">Escribir respuesta</h3>
+        <form id="comment-form">
+          <div style="margin-bottom:14px">
+            <label>Mensaje</label>
+            <textarea id="comment-content" class="field" rows="3" required placeholder="Escribe tu comentario o sugerencia..."></textarea>
+          </div>
+          <button type="submit" class="btn gold">Enviar respuesta</button>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal Nuevo Hilo -->
+<div id="modal-new" class="scr dim hidden" style="align-items:center; justify-content:center;">
+  <div class="box" style="width:min(540px, 95%);">
+    <h2>Crear Nuevo Hilo</h2>
+    <p class="sub">Comparte tus builds, dudas o sugerencias con la comunidad.</p>
+    <form id="new-post-form">
+      <div style="margin-bottom:12px">
+        <label>Categoría</label>
+        <select id="new-cat" class="field">
+          <option value="General">General</option>
+          <option value="Builds">Builds</option>
+          <option value="Sugerencias">Sugerencias</option>
+          <option value="Wiki">Wiki</option>
+        </select>
+      </div>
+      <div style="margin-bottom:12px">
+        <label>Título</label>
+        <input type="text" id="new-title" class="field" required placeholder="Ej. Mejor build para derrotar a Arceus">
+      </div>
+      <div style="margin-bottom:18px">
+        <label>Contenido</label>
+        <textarea id="new-content" class="field" rows="5" required placeholder="Describe tu estrategia o duda..."></textarea>
+      </div>
+      <div class="row" style="justify-content:flex-end; gap:10px">
+        <button type="button" id="new-cancel" class="btn ghost">Cancelar</button>
+        <button type="submit" class="btn gold">Publicar Hilo</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Panel de Admin del Foro -->
+<div id="modal-admin" class="scr dim hidden" style="align-items:center; justify-content:center;">
+  <div class="box" style="width:min(760px, 95%); max-height:86vh; display:flex; flex-direction:column;">
+    <div class="row between" style="margin-bottom:12px;">
+      <h2 style="margin:0; color:#ff6b7d">Panel Admin del Foro</h2>
+      <button type="button" id="admin-close-btn" class="btn small ghost">Cerrar</button>
+    </div>
+    <div class="tabs" id="forum-admin-tabs" style="margin-bottom:12px; flex-shrink:0;">
+      <button class="tab on" data-admtab="posts">Hilos y Moderación</button>
+      <button class="tab" data-admtab="admins">Administradores</button>
+      <button class="tab" data-admtab="users">Usuarios</button>
+    </div>
+    <div id="forum-admin-body" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px;"></div>
+  </div>
+</div>
+
+<!-- Modal Elegir / Cambiar Nombre -->
+<div id="modal-name" class="scr dim hidden" style="align-items:center; justify-content:center;">
+  <div class="box" style="width:min(440px, 95%);">
+    <h2 style="color:var(--gold); margin-bottom:8px;">Elige tu nombre en el foro</h2>
+    <p class="sub">Este nombre se mostrará en tus hilos y respuestas en lugar de tu correo.</p>
+    <form id="name-form">
+      <div style="margin-bottom:14px">
+        <label>Nombre de usuario</label>
+        <input type="text" id="name-input" class="field" required minlength="2" maxlength="24" placeholder="Ej. MaestroPokémon">
+      </div>
+      <p id="name-err" class="err"></p>
+      <div class="row" style="justify-content:flex-end; gap:10px">
+        <button type="button" id="name-cancel-btn" class="btn ghost">Más tarde</button>
+        <button type="submit" id="name-save-btn" class="btn gold">Guardar nombre</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Supabase SDK v2 UMD -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+  const SUPABASE_URL = 'https://yjzwztdzhodfxhfgxgjz.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_5fFK3W2ijKVMLqCF6EVm8g_AtpazW8Q';
+  let sb = null;
+  try {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  } catch(e) {
+    console.error('Error init supabase client:', e);
+  }
+
+  let currentCategory = 'Todos';
+  let currentPostId = null;
+  let currentUser = null;
+  let currentProfileName = '';
+  let isAdmin = false;
+  let authMode = 'login';
+  let adminTab = 'posts';
+
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function getDisplayName() {
+    if (!currentUser) return '';
+    const metaName = (currentUser.user_metadata?.display_name || '').trim();
+    if (metaName) return metaName;
+    if (currentProfileName) return currentProfileName;
+    return (currentUser.email || '').split('@')[0] || 'Entrenador';
+  }
+
+  function hasChosenDisplayName() {
+    if (!currentUser) return false;
+    const metaName = (currentUser.user_metadata?.display_name || '').trim();
+    if (metaName) return true;
+    const emailPrefix = (currentUser.email || '').split('@')[0];
+    return Boolean(currentProfileName && currentProfileName !== emailPrefix);
+  }
+
+  window.switchAuthTab = function(mode) {
+    authMode = mode;
+    document.getElementById('tab-login').classList.toggle('on', mode === 'login');
+    document.getElementById('tab-register').classList.toggle('on', mode === 'register');
+    document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'Iniciar Sesión' : 'Crear Cuenta';
+    const nameGroup = document.getElementById('auth-name-group');
+    const nameInput = document.getElementById('auth-name');
+    if (mode === 'register') {
+      nameGroup.classList.remove('hidden');
+      nameInput.required = true;
+    } else {
+      nameGroup.classList.add('hidden');
+      nameInput.required = false;
+    }
+  };
+
+  window.openNameModal = function() {
+    if (!currentUser) return;
+    document.getElementById('name-err').textContent = '';
+    const input = document.getElementById('name-input');
+    input.value = hasChosenDisplayName() ? getDisplayName() : '';
+    document.getElementById('modal-name').classList.remove('hidden');
+    setTimeout(() => input.focus(), 50);
+  };
+
+  document.getElementById('name-cancel-btn').onclick = () => {
+    document.getElementById('modal-name').classList.add('hidden');
+  };
+
+  document.getElementById('name-form').onsubmit = async e => {
+    e.preventDefault();
+    if (!currentUser) return;
+    const cleanName = document.getElementById('name-input').value.trim();
+    const errEl = document.getElementById('name-err');
+    const btn = document.getElementById('name-save-btn');
+    errEl.textContent = '';
+
+    if (cleanName.length < 2) {
+      errEl.textContent = 'El nombre debe tener al menos 2 caracteres.';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Guardando...';
+
+    const { data, error } = await sb.auth.updateUser({ data: { display_name: cleanName } });
+    if (error) {
+      errEl.textContent = error.message;
+      btn.disabled = false;
+      btn.textContent = 'Guardar nombre';
+      return;
+    }
+
+    if (data?.user) currentUser = data.user;
+    currentProfileName = cleanName;
+
+    try {
+      await sb.from('forum_profiles').upsert({
+        id: currentUser.id,
+        email: currentUser.email,
+        display_name: cleanName
+      });
+    } catch {}
+
+    try {
+      await sb.from('posts').update({ author_name: cleanName }).eq('user_id', currentUser.id);
+      await sb.from('comments').update({ author_name: cleanName }).eq('user_id', currentUser.id);
+    } catch {}
+
+    btn.disabled = false;
+    btn.textContent = 'Guardar nombre';
+    document.getElementById('modal-name').classList.add('hidden');
+    renderAuthUI();
+    fetchPosts();
+    if (currentPostId) openThread(currentPostId);
+  };
+
+  async function initAuth() {
+    if (!sb) return;
+    const { data: { session } } = await sb.auth.getSession();
+    currentUser = session ? session.user : null;
+    currentProfileName = '';
+    if (currentUser) {
+      await checkAdminStatus(currentUser.email);
+      try {
+        const { data: prof } = await sb.from('forum_profiles').select('display_name').eq('id', currentUser.id).maybeSingle();
+        if (prof?.display_name) currentProfileName = prof.display_name;
+      } catch {}
+    }
+    renderAuthUI();
+    fetchPosts();
+    if (currentUser && !hasChosenDisplayName()) {
+      openNameModal();
+    }
+  }
+
+  async function checkAdminStatus(email) {
+    if (!sb || !email) { isAdmin = false; return; }
+    try {
+      const { data } = await sb.from('forum_admins').select('*').ilike('email', email.trim()).maybeSingle();
+      isAdmin = !!data;
+    } catch {
+      isAdmin = false;
+    }
+  }
+
+  function renderAuthUI() {
+    const authBox = document.getElementById('auth-section');
+    const headerAuth = document.getElementById('header-auth-area');
+    const statusBar = document.getElementById('user-status-bar');
+    const newBtn = document.getElementById('btn-open-new');
+    const commentWrapper = document.getElementById('comment-box-wrapper');
+
+    if (currentUser) {
+      const displayName = getDisplayName();
+      authBox.classList.add('hidden');
+      newBtn.classList.remove('hidden');
+      commentWrapper.classList.remove('hidden');
+      headerAuth.innerHTML = `
+        <span style="font-size:14px; color:#fff">Hola, <b>${esc(displayName)}</b></span>
+        <button onclick="openNameModal()" class="btn small ghost">Cambiar nombre</button>
+        ${isAdmin ? `<button onclick="openAdminPanel()" class="btn small crimson">Panel Admin</button>` : ''}
+        <button onclick="doLogout()" class="btn small ghost">Cerrar Sesión</button>
+      `;
+      statusBar.innerHTML = `Estado: <b style="color:var(--green)">Autenticado</b> ${isAdmin ? '<span class="admin-badge">Admin</span>' : ''}`;
+    } else {
+      authBox.classList.remove('hidden');
+      newBtn.classList.add('hidden');
+      commentWrapper.classList.add('hidden');
+      headerAuth.innerHTML = `<button onclick="document.getElementById('auth-email').focus()" class="btn gold small">Iniciar Sesión / Registrarse</button>`;
+      statusBar.innerHTML = `Estado: <b style="color:#ffb0b8">Inicia sesión para crear hilos y comentar</b>`;
+    }
+  }
+
+  window.doLogout = async function() {
+    await sb.auth.signOut();
+    currentUser = null;
+    currentProfileName = '';
+    isAdmin = false;
+    renderAuthUI();
+    fetchPosts();
+    if (currentPostId) openThread(currentPostId);
+  };
+
+  document.getElementById('auth-form').onsubmit = async e => {
+    e.preventDefault();
+    const email = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-pass').value;
+    const errEl = document.getElementById('auth-err');
+    errEl.textContent = '';
+
+    const submitBtn = document.getElementById('auth-submit-btn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Procesando...';
+
+    let res;
+    if (authMode === 'register') {
+      const displayName = document.getElementById('auth-name').value.trim();
+      if (displayName.length < 2) {
+        errEl.textContent = 'El nombre debe tener al menos 2 caracteres.';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Crear Cuenta';
+        return;
+      }
+      res = await sb.auth.signUp({
+        email,
+        password,
+        options: { data: { display_name: displayName } }
+      });
+      if (!res.error && res.data?.user) {
+        try {
+          await sb.from('forum_profiles').upsert({
+            id: res.data.user.id,
+            email,
+            display_name: displayName
+          });
+        } catch {}
+      }
+    } else {
+      res = await sb.auth.signInWithPassword({ email, password });
+    }
+
+    if (res.error) {
+      errEl.textContent = res.error.message;
+      submitBtn.disabled = false;
+      submitBtn.textContent = authMode === 'login' ? 'Iniciar Sesión' : 'Crear Cuenta';
+    } else {
+      submitBtn.disabled = false;
+      submitBtn.textContent = authMode === 'login' ? 'Iniciar Sesión' : 'Crear Cuenta';
+      await initAuth();
+      if (authMode === 'register' && !res.data?.session) {
+        errEl.textContent = 'Cuenta creada. Confirma tu email o desactiva "Confirm email" en Supabase.';
+      }
+    }
+  };
+
+  async function fetchPosts() {
+    const container = document.getElementById('posts-container');
+    container.innerHTML = '<p class="center sub" style="padding:40px">Cargando publicaciones...</p>';
+    if (!sb) {
+      container.innerHTML = '<p class="center err">Error: No se pudo conectar con Supabase del Foro.</p>';
+      return;
+    }
+    let query = sb.from('posts').select('*').order('is_pinned', { ascending: false }).order('created_at', { ascending: false });
+    if (!isAdmin) {
+      query = query.eq('is_hidden', false);
+    }
+    if (currentCategory !== 'Todos') {
+      query = query.eq('category', currentCategory);
+    }
+    const { data, error } = await query;
+    if (error) {
+      container.innerHTML = `<p class="center err">Error al cargar hilos (${esc(error.code || '')}): ${esc(error.message)}</p>`;
+      return;
+    }
+    if (!data || data.length === 0) {
+      container.innerHTML = '<p class="center sub" style="padding:50px">No hay hilos en esta categoría todavía. ¡Sé el primero en crear uno!</p>';
+      return;
+    }
+
+    container.innerHTML = data.map(p => {
+      const dateStr = new Date(p.created_at).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const catCol = p.category === 'Builds' ? '#5fe08a' : p.category === 'Sugerencias' ? '#ffcb3d' : p.category === 'Wiki' ? '#7ac9ff' : '#9da9c8';
+      return `
+        <div class="box thread-card" style="padding:16px 20px; border-left:4px solid ${catCol}; ${p.is_hidden ? 'opacity:0.55;' : ''}">
+          <div class="row between" style="margin-bottom:6px">
+            <div class="row" style="gap:8px">
+              <span class="type" style="background:${catCol};color:#050914;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:700">${esc(p.category)}</span>
+              ${p.is_pinned ? '<span class="pinned-badge">Fijado</span>' : ''}
+              ${p.is_hidden ? '<span class="admin-badge">Oculto</span>' : ''}
+            </div>
+            <small class="sub" style="margin:0">${dateStr}</small>
+          </div>
+          <h3 style="margin:0 0 6px;color:#fff; cursor:pointer;" onclick="openThread('${p.id}')">${esc(p.title)}</h3>
+          <div class="row between" style="font-size:13px;color:var(--muted)">
+            <span>Por: <b>${esc(p.author_name)}</b>${p.author_name === 'PokéBoss Bot' ? '<span class="bot-badge">BOT</span>' : ''}</span>
+            <div class="row" style="gap:8px">
+              ${isAdmin ? `
+                <button class="btn small ghost" onclick="togglePin('${p.id}', ${!p.is_pinned})">${p.is_pinned ? 'Desfijar' : 'Fijar'}</button>
+                <button class="btn small ghost" onclick="toggleHide('${p.id}', ${!p.is_hidden})">${p.is_hidden ? 'Mostrar' : 'Ocultar'}</button>
+                <button class="btn small crimson" onclick="deletePost('${p.id}')">Borrar</button>
+              ` : ''}
+              <span style="color:var(--gold); cursor:pointer;" onclick="openThread('${p.id}')">Ver hilo &rarr;</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  window.openThread = async function(postId) {
+    currentPostId = postId;
+    document.getElementById('view-list').classList.add('hidden');
+    document.getElementById('view-detail').classList.remove('hidden');
+    const detailContent = document.getElementById('thread-detail-content');
+    const commentsContainer = document.getElementById('comments-container');
+
+    detailContent.innerHTML = '<p class="sub">Cargando hilo...</p>';
+    commentsContainer.innerHTML = '';
+
+    const pRes = await sb.from('posts').select('*').eq('id', postId).single();
+    let cQuery = sb.from('comments').select('*').eq('post_id', postId).order('created_at', { ascending: true });
+    if (!isAdmin) cQuery = cQuery.eq('is_hidden', false);
+    const cRes = await cQuery;
+
+    if (pRes.error || !pRes.data) {
+      detailContent.innerHTML = `<p class="err">No se pudo cargar el hilo: ${esc(pRes.error?.message || '')}</p>`;
+      return;
+    }
+
+    const post = pRes.data;
+    const comments = cRes.data || [];
+    const dateStr = new Date(post.created_at).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const catCol = post.category === 'Builds' ? '#5fe08a' : post.category === 'Sugerencias' ? '#ffcb3d' : post.category === 'Wiki' ? '#7ac9ff' : '#9da9c8';
+
+    detailContent.innerHTML = `
+      <div class="box" style="background:rgba(24,28,46,0.95); padding:20px">
+        <div class="row between" style="margin-bottom:8px">
+          <div class="row" style="gap:8px">
+            <span class="type" style="background:${catCol};color:#050914;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:700">${esc(post.category)}</span>
+            ${post.is_pinned ? '<span class="pinned-badge">Fijado</span>' : ''}
+            ${post.is_hidden ? '<span class="admin-badge">Oculto</span>' : ''}
+          </div>
+          <small class="sub" style="margin:0">${dateStr}</small>
+        </div>
+        <h2 style="color:#fff;margin-bottom:10px">${esc(post.title)}</h2>
+        <div style="font-size:14px;color:var(--muted);margin-bottom:14px">Autor: <b style="color:#fff">${esc(post.author_name)}</b>${post.author_name === 'PokéBoss Bot' ? '<span class="bot-badge">BOT</span>' : ''}</div>
+        <div style="white-space:pre-wrap;line-height:1.5;font-size:16px;color:#f6f8ff;background:rgba(0,0,0,0.25);padding:16px;border-radius:8px">${esc(post.content)}</div>
+      </div>
+    `;
+
+    if (comments.length === 0) {
+      commentsContainer.innerHTML = '<p class="sub">Aún no hay respuestas. ¡Sé el primero en responder!</p>';
+    } else {
+      commentsContainer.innerHTML = comments.map(c => {
+        const cDate = new Date(c.created_at).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        return `
+          <div class="box" style="padding:14px 18px;background:rgba(13,16,28,0.8); ${c.is_hidden ? 'opacity:0.5;' : ''}">
+            <div class="row between" style="font-size:13px;margin-bottom:6px">
+              <div class="row" style="gap:8px">
+                <b style="color:#7ac9ff">${esc(c.author_name)}</b>
+                ${c.is_hidden ? '<span class="admin-badge">Oculto</span>' : ''}
+              </div>
+              <div class="row" style="gap:10px">
+                <span class="sub" style="margin:0">${cDate}</span>
+                ${isAdmin ? `<button class="btn small crimson" onclick="deleteComment('${c.id}')" style="padding:2px 6px;font-size:11px">Borrar</button>` : ''}
+              </div>
+            </div>
+            <div style="white-space:pre-wrap;font-size:15px;color:#f6f8ff">${esc(c.content)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+  };
+
+  window.togglePin = async function(postId, val) {
+    await sb.from('posts').update({ is_pinned: val }).eq('id', postId);
+    fetchPosts();
+    if (!document.getElementById('modal-admin').classList.contains('hidden')) renderAdminBody();
+  };
+
+  window.toggleHide = async function(postId, val) {
+    await sb.from('posts').update({ is_hidden: val }).eq('id', postId);
+    fetchPosts();
+    if (!document.getElementById('modal-admin').classList.contains('hidden')) renderAdminBody();
+  };
+
+  window.deletePost = async function(postId) {
+    if (!confirm('¿Seguro que deseas eliminar este hilo?')) return;
+    await sb.from('posts').delete().eq('id', postId);
+    document.getElementById('view-detail').classList.add('hidden');
+    document.getElementById('view-list').classList.remove('hidden');
+    fetchPosts();
+    if (!document.getElementById('modal-admin').classList.contains('hidden')) renderAdminBody();
+  };
+
+  window.deleteComment = async function(commentId) {
+    if (!confirm('¿Seguro que deseas eliminar este comentario?')) return;
+    await sb.from('comments').delete().eq('id', commentId);
+    openThread(currentPostId);
+  };
+
+  // ---------------- Panel Admin del Foro ----------------
+  window.openAdminPanel = function() {
+    if (!isAdmin) return;
+    document.getElementById('modal-admin').classList.remove('hidden');
+    renderAdminBody();
+  };
+
+  document.getElementById('admin-close-btn').onclick = () => {
+    document.getElementById('modal-admin').classList.add('hidden');
+  };
+
+  document.querySelectorAll('#forum-admin-tabs .tab').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('#forum-admin-tabs .tab').forEach(t => t.classList.remove('on'));
+      b.classList.add('on');
+      adminTab = b.dataset.admtab;
+      renderAdminBody();
+    };
+  });
+
+  async function renderAdminBody() {
+    const body = document.getElementById('forum-admin-body');
+    body.innerHTML = '<p class="center sub">Cargando...</p>';
+
+    if (adminTab === 'posts') {
+      const { data, error } = await sb.from('posts').select('*').order('created_at', { ascending: false });
+      if (error) { body.innerHTML = `<p class="err">${esc(error.message)}</p>`; return; }
+      if (!data || !data.length) { body.innerHTML = '<p class="sub">No hay hilos aún.</p>'; return; }
+      body.innerHTML = data.map(p => `
+        <div class="adm-row">
+          <div style="min-width:0; flex:1">
+            <div style="font-weight:700; color:#fff">${esc(p.title)} ${p.is_pinned ? '<span class="pinned-badge">Fijado</span>' : ''} ${p.is_hidden ? '<span class="admin-badge">Oculto</span>' : ''}</div>
+            <small class="sub" style="margin:0">${esc(p.category)} · ${esc(p.author_name)}</small>
+          </div>
+          <div class="row" style="gap:6px">
+            <button class="btn small ghost" onclick="togglePin('${p.id}', ${!p.is_pinned})">${p.is_pinned ? 'Desfijar' : 'Fijar'}</button>
+            <button class="btn small ghost" onclick="toggleHide('${p.id}', ${!p.is_hidden})">${p.is_hidden ? 'Mostrar' : 'Ocultar'}</button>
+            <button class="btn small crimson" onclick="deletePost('${p.id}')">Borrar</button>
+          </div>
+        </div>
+      `).join('');
+    } else if (adminTab === 'admins') {
+      const { data, error } = await sb.from('forum_admins').select('*').order('created_at', { ascending: true });
+      if (error) { body.innerHTML = `<p class="err">${esc(error.message)}</p>`; return; }
+      body.innerHTML = `
+        <form id="adm-add-form" class="row" style="gap:8px; margin-bottom:10px">
+          <input type="email" id="adm-new-email" class="field" required placeholder="Nuevo correo admin..." style="flex:1">
+          <button type="submit" class="btn gold small">Añadir Admin</button>
+        </form>
+        ${(data || []).map(a => `
+          <div class="adm-row">
+            <b>${esc(a.email)}</b>
+            ${a.email.toLowerCase() !== currentUser.email.toLowerCase()
+              ? `<button class="btn small crimson" onclick="removeAdmin('${a.id}')">Quitar</button>`
+              : '<span class="sub" style="margin:0">Tú</span>'}
+          </div>
+        `).join('')}
+      `;
+      document.getElementById('adm-add-form').onsubmit = async e => {
+        e.preventDefault();
+        const email = document.getElementById('adm-new-email').value.trim().toLowerCase();
+        if (!email) return;
+        const { error: err } = await sb.from('forum_admins').insert([{ email }]);
+        if (err) alert(err.message);
+        else renderAdminBody();
+      };
+    } else if (adminTab === 'users') {
+      const { data, error } = await sb.from('forum_profiles').select('*').order('created_at', { ascending: false });
+      if (error) { body.innerHTML = `<p class="err">${esc(error.message)}</p>`; return; }
+      body.innerHTML = (data || []).map(u => `
+        <div class="adm-row">
+          <div>
+            <b>${esc(u.display_name)}</b>
+            <small class="sub" style="margin:0; display:block">${esc(u.email)}</small>
+          </div>
+          <small class="sub" style="margin:0">${new Date(u.created_at).toLocaleDateString('es-ES')}</small>
+        </div>
+      `).join('') || '<p class="sub">No hay perfiles registrados aún.</p>';
+    }
+  }
+
+  window.removeAdmin = async function(id) {
+    if (!confirm('¿Quitar permisos de administrador a este correo?')) return;
+    await sb.from('forum_admins').delete().eq('id', id);
+    renderAdminBody();
+  };
+
+  document.getElementById('btn-back-list').onclick = () => {
+    document.getElementById('view-detail').classList.add('hidden');
+    document.getElementById('view-list').classList.remove('hidden');
+    fetchPosts();
+  };
+
+  document.querySelectorAll('#forum-cats .tab').forEach(tab => {
+    tab.onclick = () => {
+      document.querySelectorAll('#forum-cats .tab').forEach(t => t.classList.remove('on'));
+      tab.classList.add('on');
+      currentCategory = tab.dataset.cat;
+      document.getElementById('view-detail').classList.add('hidden');
+      document.getElementById('view-list').classList.remove('hidden');
+      fetchPosts();
+    };
+  });
+
+  const modalNew = document.getElementById('modal-new');
+  document.getElementById('btn-open-new').onclick = () => {
+    if (!currentUser) { alert('Debes iniciar sesión para crear un hilo.'); return; }
+    if (!hasChosenDisplayName()) { openNameModal(); return; }
+    modalNew.classList.remove('hidden');
+  };
+  document.getElementById('new-cancel').onclick = () => modalNew.classList.add('hidden');
+
+  document.getElementById('new-post-form').onsubmit = async e => {
+    e.preventDefault();
+    if (!currentUser) return;
+
+    const category = document.getElementById('new-cat').value;
+    const title = document.getElementById('new-title').value.trim();
+    const content = document.getElementById('new-content').value.trim();
+    if (!title || !content) return;
+
+    const authorName = getDisplayName();
+
+    const btn = e.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = 'Publicando...';
+
+    const { data, error } = await sb.from('posts').insert([{
+      user_id: currentUser.id,
+      author_name: authorName,
+      title,
+      content,
+      category,
+      is_hidden: false,
+      is_pinned: false
+    }]).select().single();
+
+    if (!error && data) {
+      modalNew.classList.add('hidden');
+      document.getElementById('new-title').value = '';
+      document.getElementById('new-content').value = '';
+      btn.disabled = false;
+      btn.textContent = 'Publicar Hilo';
+      currentCategory = category;
+      document.querySelectorAll('#forum-cats .tab').forEach(t => {
+        t.classList.toggle('on', t.dataset.cat === category);
+      });
+      fetchPosts();
+      openThread(data.id);
+    } else {
+      alert('Error al publicar: ' + (error?.message || 'Inténtalo de nuevo'));
+      btn.disabled = false;
+      btn.textContent = 'Publicar Hilo';
+    }
+  };
+
+  document.getElementById('comment-form').onsubmit = async e => {
+    e.preventDefault();
+    if (!currentUser || !currentPostId) return;
+    if (!hasChosenDisplayName()) { openNameModal(); return; }
+
+    const content = document.getElementById('comment-content').value.trim();
+    if (!content) return;
+
+    const authorName = getDisplayName();
+
+    const btn = e.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = 'Enviando...';
+
+    const { error } = await sb.from('comments').insert([{
+      post_id: currentPostId,
+      user_id: currentUser.id,
+      author_name: authorName,
+      content,
+      is_hidden: false
+    }]);
+
+    if (!error) {
+      document.getElementById('comment-content').value = '';
+      btn.disabled = false;
+      btn.textContent = 'Enviar respuesta';
+      openThread(currentPostId);
+    } else {
+      alert('Error al enviar comentario: ' + (error?.message || 'Inténtalo de nuevo'));
+      btn.disabled = false;
+      btn.textContent = 'Enviar respuesta';
+    }
+  };
+
+  initAuth();
+</script>
+</body>
+</html>
